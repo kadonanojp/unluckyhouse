@@ -1,0 +1,19 @@
+{
+  "name": "臺灣凶宅搜查檔案｜50年事故屋雷達 App",
+  "short_name": "凶宅搜查檔案",
+  "description": "台灣50年事故屋案件泡泡雷達（1977–2026）、司法院判決書專區、台日韓港澳泰五區旅宿事故搜查與YT數位畫報展廳。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#061224",
+  "theme_color": "#061224",
+  "lang": "zh-Hant-TW",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

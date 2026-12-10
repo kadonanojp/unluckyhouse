@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#061224" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="凶宅搜查檔案" />
+  <meta name="description" content="臺灣凶宅搜查檔案 App 版｜台灣50年事故屋案件泡泡雷達（1977–2026）、法院判決書查詢、台日韓港澳泰旅宿事故搜查與YT數位畫報展廳。" />
+  <title>臺灣凶宅搜查檔案｜50年事故屋雷達 App</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+
+  <!-- Libraries -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body class="dossier-grid-bg">
+  <div id="app" class="app-shell">
+    <!-- Desktop Left Navigation Rail -->
+    <aside class="app-rail" aria-label="主導覽側欄">
+      <div class="rail-brand" data-go-tab="radar" role="button" tabindex="0">
+        <div class="brand-badge">
+          <i data-lucide="radar"></i>
+          <span class="pulse-dot"></span>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">臺灣凶宅搜查檔案</div>
+          <div class="brand-sub">50年偵查雷達 · 1977–2026</div>
+        </div>
+      </div>
+
+      <nav class="rail-nav">
+        <button class="rail-item active" data-tab="radar">
+          <i data-lucide="radar"></i>
+          <span>雷達地圖</span>
+          <span class="rail-pill" id="rail-radar-count">39</span>
+        </button>
+        <button class="rail-item rail-item-trash" id="rail-trash-radar">
+          <i data-lucide="trash-2"></i>
+          <span>台北清潔箱雷達</span>
+          <span class="rail-pill pill-emerald" id="rail-trash-count">751</span>
+        </button>
+        <button class="rail-item" data-tab="archive">
+          <i data-lucide="folder-search"></i>
+          <span>案件檔案庫</span>
+          <span class="rail-pill pill-outline" id="rail-judgment-count">判決</span>
+        </button>
+        <button class="rail-item" data-tab="hotel">
+          <i data-lucide="building-2"></i>
+          <span>旅宿雷達</span>
+          <span class="rail-pill pill-blue">5區</span>
+        </button>
+        <button class="rail-item" data-tab="yt">
+          <i data-lucide="clapperboard"></i>
+          <span>YT 數位畫報</span>
+          <span class="rail-pill pill-amber">50+</span>
+        </button>
+        <button class="rail-item" data-tab="more">
+          <i data-lucide="bookmark-check"></i>
+          <span>收藏與工具</span>
+          <span class="rail-pill pill-red" id="rail-saved-count" hidden>0</span>
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        <div class="rail-section-label">官方頻道與系統</div>
+        <a class="rail-ext-link" href="./radar/" target="_blank" rel="noopener noreferrer">
+          <i data-lucide="navigation"></i><span>步行近距定位雷達</span>
+        </a>
+        <a class="rail-ext-link" href="https://judgment.judicial.gov.tw/FJUD/default.aspx" target="_blank" rel="noopener noreferrer">
+          <i data-lucide="scale"></i><span>司法院裁判書查詢</span>
+        </a>
+        <a class="rail-ext-link" href="https://www.facebook.com/unluckyhouse/" target="_blank" rel="noopener noreferrer">
+          <i data-lucide="facebook"></i><span>Facebook 粉專</span>
+        </a>
+        <a class="rail-ext-link" href="https://hakka1893.firstory.cc/checkout?planId=01a25600-9cde-b029-a694-3cd78982b95d" target="_blank" rel="noopener noreferrer">
+          <i data-lucide="heart"></i><span>單筆贊助支持</span>
+        </a>
+        <a class="rail-ext-link" href="https://open.spotify.com/show/1URAymqVTRVcdWmE3UtkoU?si=ac6bb3c0a2144d59" target="_blank" rel="noopener noreferrer">
+          <i data-lucide="headphones"></i><span>Spotify Podcast</span>
+        </a>
+        <a class="rail-ext-link" href="https://www.youtube.com/@unluckyhouse666" target="_blank" rel="noopener noreferrer">
+          <i data-lucide="youtube"></i><span>YouTube 頻道</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main App Container -->
+    <div class="app-main">
+      <!-- Top App Bar -->
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <div class="mobile-brand" data-go-tab="radar">
+            <div class="brand-badge brand-badge-sm">
+              <i data-lucide="radar"></i>
+              <span class="pulse-dot"></span>
+            </div>
+            <div>
+              <div class="topbar-title" id="topbar-title">臺灣凶宅搜查檔案</div>
+              <div class="topbar-sub" id="topbar-sub">50年檔案 1977–2026 · 高對比偵查版</div>
+            </div>
+          </div>
+          <div class="desktop-view-heading">
+            <h1 id="desktop-title">台灣 50 年事故屋案件泡泡雷達</h1>
+            <span class="era-badge" id="desktop-badge">1977–2026</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="btn-app btn-trash-topbar" id="btn-topbar-trash-radar" title="獨立開啟：臺北市行人專用清潔箱雷達（751 處＋兩隻老虎提示音）">
+            <i data-lucide="trash-2"></i>
+            <span>台北清潔箱</span>
+          </button>
+          <button class="btn-app btn-tier-pill" id="btn-open-tier-modal" title="查看分級權限與訂閱機制">
+            <i data-lucide="shield-check"></i>
+            <span id="topbar-tier-label">免費使用</span>
+          </button>
+          <button class="btn-app btn-street-parse" id="btn-open-news-parser" title="免費開放：貼上新聞自動解析區＋街並以 OpenStreetMap 定位">
+            <i data-lucide="newspaper"></i>
+            <span class="btn-label-desktop">解析新聞</span>
+          </button>
+          <button class="btn-app btn-sync btn-locked-feature" id="btn-sync-news" title="中高級訂閱制解鎖：即時同步 Google 新聞">
+            <i data-lucide="lock"></i>
+            <span class="btn-label">同步新聞</span>
+          </button>
+          <button class="btn-app btn-icon-only btn-locked-feature" id="btn-open-share" title="中高級訂閱制解鎖：生成社群偵查圖卡">
+            <i data-lucide="lock"></i>
+            <span class="btn-label-desktop">圖卡</span>
+          </button>
+          <button class="btn-app btn-icon-only mobile-only" id="btn-open-filters" title="篩選條件">
+            <i data-lucide="sliders-horizontal"></i>
+            <span class="filter-dot" id="mobile-filter-dot" hidden></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Views Stack -->
+      <main class="app-views">
+        <!-- ===================== VIEW 1: RADAR MAP ===================== -->
+        <section id="view-radar" class="app-view active" aria-label="台灣事故屋雷達地圖">
+          <div class="radar-workspace">
+            <!-- Map Column -->
+            <div class="radar-map-stage">
+              <!-- Floating Search + Quick Chips Bar -->
+              <div class="map-overlay-top">
+                <div class="search-pill-row">
+                  <div class="search-pill">
+                    <i data-lucide="search"></i>
+                    <input type="search" id="radar-search" placeholder="搜尋縣市、區、關鍵字或案名..." autocomplete="off" />
+                    <button class="clear-btn" id="radar-search-clear" hidden aria-label="清除搜尋">
+                      <i data-lucide="x"></i>
+                    </button>
+                  </div>
+                  <button class="filter-pill-btn desktop-only" id="btn-desktop-filter-toggle">
+                    <i data-lucide="sliders-horizontal"></i>
+                    <span>年份／條件</span>
+                  </button>
+                  <div class="map-mode-switch" id="map-mode-switch" role="tablist" aria-label="地圖圖層切換">
+                    <button class="map-mode-btn active" data-map-mode="vector" role="tab" aria-selected="true">🎯 台灣雷達</button>
+                    <button class="map-mode-btn" data-map-mode="osm" role="tab" aria-selected="false">🗺️ OSM 街道</button>
+                  </div>
+                </div>
+
+                <!-- Tier Mode Ribbon -->
+                <div class="tier-ribbon" id="radar-tier-ribbon">
+                  <div class="tier-ribbon-copy" id="radar-tier-ribbon-text">
+                    <strong>免費使用模式</strong>：目前僅開放「新聞區＋街解析與 OpenStreetMap 定位」，資料庫已鎖定。
+                  </div>
+                  <div class="tier-ribbon-actions">
+                    <button class="tier-mini-btn tier-mini-osm" id="btn-ribbon-news-parser">📰 新聞解析＋OSM</button>
+                    <button class="tier-mini-btn tier-mini-trash" id="btn-ribbon-trash-radar">🗑️ 台北清潔箱</button>
+                    <button class="tier-mini-btn tier-mini-basic" id="btn-ribbon-enter-basic">🔓 進入初級閱覽</button>
+                    <button class="tier-mini-btn tier-mini-info" id="btn-ribbon-tier-info">📋 分級與訂閱</button>
+                  </div>
+                </div>
+
+                <!-- Scrollable Quick Filter Chips -->
+                <div class="chip-scroller" id="radar-quick-chips">
+                  <button class="chip active" data-cat="ALL">全部類型</button>
+                  <button class="chip chip-fire" data-cat="重大火災"><span class="dot dot-red"></span>重大火災</button>
+                  <button class="chip chip-homicide" data-cat="命案／陳屍"><span class="dot dot-white"></span>命案／陳屍</button>
+                  <button class="chip chip-fall" data-cat="墜樓／其他"><span class="dot dot-slate"></span>墜樓／其他</button>
+                  <button class="chip chip-civil" data-cat="民事凶宅求償"><span class="dot dot-amber"></span>民事求償</button>
+                  <button class="chip chip-judgment chip-locked" id="chip-only-judgment">
+                    <i data-lucide="lock"></i>判決書（中高級）
+                  </button>
+                  <button class="chip chip-street" id="chip-only-street">
+                    <i data-lucide="triangle-alert"></i>📰 新聞路段警戒
+                  </button>
+                  <button class="chip chip-trash" id="chip-trash-radar">
+                    <i data-lucide="trash-2"></i>🗑️ 台北清潔箱 (751)
+                  </button>
+                  <button class="chip chip-realty chip-locked" id="chip-only-realty">
+                    <i data-lucide="lock"></i>🏛️ 不動產履歷 759（中高級）
+                  </button>
+                </div>
+
+                <!-- Taipei Pedestrian Trash Bin Radar Bar (visible when Trash Radar is active) -->
+                <div class="trash-radar-bar" id="trash-radar-bar" hidden>
+                  <div class="trash-bar-head">
+                    <span class="trash-bar-title">🗑️ 臺北市行人專用清潔箱雷達</span>
+                    <span class="trash-bar-count mono" id="trash-bar-count">751 處</span>
+                  </div>
+                  <div class="trash-bar-controls">
+                    <select id="trash-district-select" class="year-select trash-district-select" aria-label="篩選臺北市行政區">
+                      <option value="ALL">全台北市（751 處）</option>
+                      <option value="HOTSPOT">⭐ 僅景點商圈（120 處）</option>
+                      <option value="士林區">士林區</option>
+                      <option value="中正區">中正區</option>
+                      <option value="內湖區">內湖區</option>
+                      <option value="信義區">信義區</option>
+                      <option value="中山區">中山區</option>
+                      <option value="大安區">大安區</option>
+                      <option value="松山區">松山區</option>
+                      <option value="萬華區">萬華區</option>
+                      <option value="文山區">文山區</option>
+                      <option value="大同區">大同區</option>
+                      <option value="南港區">南港區</option>
+                      <option value="北投區">北投區</option>
+                    </select>
+                    <button class="trash-bar-btn" id="btn-trash-find-nearest" title="使用 GPS 找出距離最近的清潔箱">📍 找最近</button>
+                    <button class="trash-bar-btn trash-bar-tigers" id="btn-trash-tigers-buzzer" title="啟動／停止兩隻老虎近距提示音">🐯 兩隻老虎蜂鳴</button>
+                    <button class="trash-bar-btn trash-bar-close" id="btn-trash-bar-close" title="關閉清潔箱圖層">✕</button>
+                  </div>
+                </div>
+
+                <!-- Expandable Desktop Era Bar -->
+                <div class="era-strip" id="radar-era-strip">
+                  <div class="era-group" id="era-pills">
+                    <button class="era-pill active" data-era="ALL">50年</button>
+                    <button class="era-pill" data-era="2017-2026">10年 (17–26)</button>
+                    <button class="era-pill" data-era="2007-2026">20年 (07–26)</button>
+                    <button class="era-pill" data-era="2007-2016">07–16</button>
+                    <button class="era-pill" data-era="1997-2006">97–06</button>
+                    <button class="era-pill" data-era="1987-1996">87–96</button>
+                    <button class="era-pill" data-era="1977-1986">77–86</button>
+                  </div>
+                  <select id="radar-year-select" class="year-select" aria-label="篩選單一年份">
+                    <option value="ALL">單一年份…</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- D3 Interactive Taiwan Map Container -->
+              <div id="taiwan-map-container" class="taiwan-map-canvas">
+                <div class="map-loading" id="map-loading">
+                  <div class="radar-spinner"></div>
+                  <span>載入台灣縣市向量雷達圖層…</span>
+                </div>
+              </div>
+
+              <!-- OpenStreetMap Street-Zone Interactive Map Container -->
+              <div id="osm-street-map-container" class="osm-map-canvas" hidden></div>
+
+              <!-- OSM Locate Me Floating Button (visible in OSM street mode) -->
+              <button class="btn-osm-locate" id="btn-osm-locate-me" hidden title="以 GPS 定位目前位置並計算距離">
+                <i data-lucide="locate-fixed"></i>
+                <span>定位我的位置</span>
+              </button>
+
+              <!-- Region Quick Zoom Controls (Bottom-Left) -->
+              <div class="map-region-bar" id="map-region-bar">
+                <button class="region-btn active" data-region="all">全台</button>
+                <button class="region-btn" data-region="north">北</button>
+                <button class="region-btn" data-region="central">中</button>
+                <button class="region-btn" data-region="south">南</button>
+                <button class="region-btn" data-region="east">東</button>
+              </div>
+
+              <!-- Map Zoom Controls (Right Side) -->
+              <div class="map-zoom-controls">
+                <button id="map-zoom-in" aria-label="放大地圖"><i data-lucide="plus"></i></button>
+                <button id="map-zoom-out" aria-label="縮小地圖"><i data-lucide="minus"></i></button>
+                <button id="map-zoom-reset" aria-label="重設視角"><i data-lucide="crosshair"></i></button>
+              </div>
+
+              <!-- Compact KPI & Legend Floating Pill (Desktop bottom-right / Mobile top-right compact) -->
+              <div class="map-legend-pill">
+                <span><i class="legend-dot fire"></i>火災</span>
+                <span><i class="legend-dot homicide"></i>命案</span>
+                <span><i class="legend-dot fall"></i>墜樓</span>
+                <span><i class="legend-dot civil"></i>判決</span>
+              </div>
+
+              <!-- Mobile Peek Bottom Drawer Trigger (shows count + quick open list) -->
+              <div class="mobile-map-peek" id="mobile-map-peek">
+                <div class="peek-handle"></div>
+                <div class="peek-row">
+                  <div class="peek-stats">
+                    <span class="peek-count mono" id="peek-case-count">39</span>
+                    <span class="peek-label">筆符合案件</span>
+                    <span class="peek-sep">·</span>
+                    <span class="peek-fire"><strong id="peek-fire-count" class="mono">26</strong> 火災</span>
+                    <span class="peek-sep">·</span>
+                    <span class="peek-counties"><strong id="peek-county-count" class="mono">11</strong> 縣市</span>
+                  </div>
+                  <button class="peek-expand-btn" id="btn-peek-to-archive">
+                    <span>查看清單</span>
+                    <i data-lucide="chevron-up"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Inspector Column (Desktop Split Panel) -->
+            <aside class="radar-inspector">
+              <!-- Compact KPI Grid -->
+              <div class="kpi-strip">
+                <div class="kpi-card">
+                  <div class="kpi-meta"><span>篩選案件</span><span class="kpi-tag">FILES</span></div>
+                  <div class="kpi-value mono" id="kpi-total">39</div>
+                </div>
+                <div class="kpi-card kpi-danger">
+                  <div class="kpi-meta"><span>重大火災</span><i data-lucide="flame"></i></div>
+                  <div class="kpi-value mono" id="kpi-fire">26</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-meta"><span>涵蓋縣市</span><i data-lucide="map-pin"></i></div>
+                  <div class="kpi-value mono" id="kpi-counties">11</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-meta"><span>判決紀錄</span><i data-lucide="scale"></i></div>
+                  <div class="kpi-value mono" id="kpi-judgment">8</div>
+                </div>
+              </div>
+
+              <!-- 50-Year Timeline Chart Card -->
+              <div class="panel-card chart-panel">
+                <div class="panel-header">
+                  <div>
+                    <div class="panel-title">50 年案件時間軸</div>
+                    <div class="panel-sub mono">ARCHIVE TIMELINE · 1977–2026</div>
+                  </div>
+                  <span class="cache-badge" id="cache-status-badge">60日暫存</span>
+                </div>
+                <div class="chart-wrap">
+                  <canvas id="trendChart"></canvas>
+                </div>
+              </div>
+
+              <!-- Scrollable Dossier List -->
+              <div class="panel-card dossier-panel">
+                <div class="panel-header">
+                  <div class="panel-title">偵查案件清單</div>
+                  <span class="count-pill mono" id="inspector-list-count">39 筆</span>
+                </div>
+                <div class="dossier-list" id="inspector-dossier-list"></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ===================== VIEW 2: CASE ARCHIVE & JUDGMENTS ===================== -->
+        <section id="view-archive" class="app-view" aria-label="案件檔案庫與法院判決">
+          <div class="view-scroll-container">
+            <!-- Judicial Banner -->
+            <div class="judicial-banner">
+              <div class="judicial-info">
+                <div class="judicial-badge"><i data-lucide="shield-check"></i>資料庫分級閱覽專區</div>
+                <h2>50 年台灣事故屋檔案庫</h2>
+                <p id="archive-tier-desc">免費模式僅開放「新聞區＋街解析與 OpenStreetMap 定位」；訂閱者可進入「初級閱覽」查看縣市＋行政區摘要。詳細地址、法院判決書與 759 筆不動產履歷限中高級以上訂閱制解鎖。</p>
+              </div>
+              <div class="judicial-actions">
+                <button class="btn-primary-red" id="btn-archive-tier-modal">
+                  <i data-lucide="crown"></i><span>查看分級權限與訂閱機制</span>
+                </button>
+                <button class="btn-secondary-navy" id="btn-archive-judgment-toggle">
+                  <i data-lucide="lock"></i><span>法院判決書（中高級）</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Archive Search & Controls -->
+            <div class="archive-controls">
+              <div class="search-pill archive-search-pill">
+                <i data-lucide="search"></i>
+                <input type="search" id="archive-search" placeholder="搜尋案名、縣市、字號（如 114訴158）、媒體來源..." autocomplete="off" />
+              </div>
+              <div class="archive-filter-row">
+                <select id="archive-era-select" class="app-select">
+                  <option value="ALL">全部 50 年 (1977–2026)</option>
+                  <option value="2017-2026">近 10 年 (2017–2026)</option>
+                  <option value="2007-2026">近 20 年 (2007–2026)</option>
+                  <option value="2007-2016">2007–2016</option>
+                  <option value="1997-2006">1997–2006</option>
+                  <option value="1987-1996">1987–1996</option>
+                  <option value="1977-1986">1977–1986</option>
+                </select>
+                <select id="archive-cat-select" class="app-select">
+                  <option value="ALL">全部案件類型</option>
+                  <option value="新聞路段警戒">📰 新聞路段警戒</option>
+                  <option value="重大火災">重大火災</option>
+                  <option value="命案／陳屍">命案／陳屍</option>
+                  <option value="墜樓／其他">墜樓／其他</option>
+                  <option value="民事凶宅求償">民事凶宅求償</option>
+                </select>
+                <select id="archive-sort-select" class="app-select">
+                  <option value="date-desc">時間：最新優先</option>
+                  <option value="date-asc">時間：最舊優先</option>
+                  <option value="severity-desc">嚴重度：高至低</option>
+                </select>
+                <select id="archive-source-select" class="app-select">
+                  <option value="ALL">全部可用來源</option>
+                  <option value="STREET">📰 新聞路段警戒（OSM 免費）</option>
+                  <option value="CORE">50年核心歷史檔案（初級閱覽）</option>
+                  <option value="REALTY">🔒 不動產履歷庫 759（中高級）</option>
+                  <option value="VERIFIED">🔒 藍字已查核地址 574（中高級）</option>
+                  <option value="FORECLOSURE">🔒 法拍屋標記 57（中高級）</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Mobile Trend Chart Card -->
+            <div class="panel-card mobile-chart-card">
+              <div class="panel-header">
+                <div class="panel-title">年代分佈趨勢</div>
+                <span class="count-pill mono" id="archive-result-count">39 筆</span>
+              </div>
+              <div class="chart-wrap chart-wrap-sm">
+                <canvas id="archiveTrendChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Archive Cards Grid -->
+            <div class="archive-grid" id="archive-cards-grid"></div>
+          </div>
+        </section>
+
+        <!-- ===================== VIEW 3: ASIA HOTEL RADAR ===================== -->
+        <section id="view-hotel" class="app-view" aria-label="亞洲五區旅宿事故雷達">
+          <div class="hotel-shell">
+            <!-- Country Segmented Control + Language Bar -->
+            <div class="hotel-top-controls">
+              <div class="country-tabs" id="hotel-country-tabs">
+                <button class="country-tab active" data-country="TW">🇹🇼 台灣</button>
+                <button class="country-tab" data-country="JP">🇯🇵 日本</button>
+                <button class="country-tab" data-country="KR">🇰🇷 韓國</button>
+                <button class="country-tab" data-country="HKMO">🇭🇰 港澳</button>
+                <button class="country-tab" data-country="TH">🇹🇭 泰國</button>
+              </div>
+              <div class="hotel-meta-bar">
+                <div class="hotel-lang-switcher" id="hotel-lang-switcher"></div>
+                <button class="btn-mini-sync" id="btn-sync-hotel">
+                  <i data-lucide="refresh-cw"></i><span>同步該區新聞</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Hotel Workspace (Map + Cards) -->
+            <div class="hotel-workspace hotel-locked-wrap">
+              <div class="lock-overlay-card" id="hotel-lock-overlay">
+                <div class="lock-overlay-inner">
+                  <div class="lock-icon-badge"><i data-lucide="lock"></i></div>
+                  <div class="lock-tier-tag">中高級訂閱制專屬・目前鎖定</div>
+                  <h3>亞洲五區旅宿事故完整資料庫已鎖定</h3>
+                  <p>
+                    為遵循資料庫分級管理規範，目前僅對一般訂閱者開放「初級閱覽（台灣縣市＋行政區摘要）」，免費訪客僅開放「新聞區＋街解析與 OpenStreetMap 定位」。<br />
+                    台／日／韓／港澳／泰五區飯店、摩鐵與民宿完整檔案，列屬<strong>【中高級訂閱制】</strong>解鎖項目。
+                  </p>
+                  <div class="lock-overlay-actions">
+                    <button class="btn-primary-red" data-open-tier="pro">
+                      <i data-lucide="crown"></i><span>了解中高級訂閱制與開通流程</span>
+                    </button>
+                    <button class="btn-secondary-navy" id="btn-hotel-try-osm">
+                      <i data-lucide="newspaper"></i><span>免費使用：新聞解析＋OSM 定位</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="hotel-map-pane">
+                <div id="hotel-leaflet-map" class="hotel-map-canvas"></div>
+                <div class="hotel-region-chips" id="hotel-region-chips"></div>
+              </div>
+              <div class="hotel-list-pane">
+                <div class="hotel-list-header">
+                  <div>
+                    <div class="panel-title" id="hotel-panel-title">台灣飯店／摩鐵／民宿事故雷達</div>
+                    <div class="panel-sub" id="hotel-panel-sub">30日旅宿監測檔案 · 含即時新聞同步</div>
+                  </div>
+                  <span class="count-pill mono" id="hotel-count-pill">5 筆</span>
+                </div>
+                <div class="hotel-cat-chips" id="hotel-cat-chips"></div>
+                <div class="hotel-cards-list" id="hotel-cards-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== VIEW 4: YT DIGITAL PICTORIAL ===================== -->
+        <section id="view-yt" class="app-view" aria-label="YT 數位畫報展廳">
+          <div class="view-scroll-container yt-container">
+            <!-- Archival Hero Banner -->
+            <div class="yt-hero">
+              <div class="yt-hero-tag mono">UH-2026-10TH · ARCHIVAL PICTORIAL</div>
+              <h2 class="serif-heading">檔案館數位畫報展廳</h2>
+              <p>十週年典藏專刊 · 收錄 <strong>@unluckyhouse666</strong> 深度專題、凶宅判例剖析、洗屋職人紀實與全台廢墟探靈檔案。</p>
+              <div class="yt-hero-actions">
+                <button class="btn-primary-red" id="btn-sync-yt">
+                  <i data-lucide="rss"></i><span>同步 YouTube 最新影片</span>
+                </button>
+                <a class="btn-secondary-navy" href="https://www.youtube.com/@unluckyhouse666" target="_blank" rel="noopener noreferrer">
+                  <i data-lucide="youtube"></i><span>訂閱頻道</span>
+                </a>
+                <a class="btn-secondary-navy" href="https://open.spotify.com/show/1URAymqVTRVcdWmE3UtkoU?si=ac6bb3c0a2144d59" target="_blank" rel="noopener noreferrer">
+                  <i data-lucide="headphones"></i><span>聽 Podcast</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- Featured 10th Anniversary Carousel -->
+            <div class="section-header-row">
+              <h3>十週年特輯精選</h3>
+              <span class="mono muted-sm">FEATURED · 6 EPISODES</span>
+            </div>
+            <div class="yt-featured-strip" id="yt-featured-strip"></div>
+
+            <!-- Category Tabs & Search -->
+            <div class="yt-filter-bar">
+              <div class="chip-scroller" id="yt-cat-chips">
+                <button class="chip active" data-ytcat="ALL">全部館藏 (50)</button>
+                <button class="chip" data-ytcat="A">A. 調查命案</button>
+                <button class="chip" data-ytcat="B">B. 買賣判例</button>
+                <button class="chip" data-ytcat="C">C. 洗屋清潔</button>
+                <button class="chip" data-ytcat="D">D. 廢墟探靈</button>
+                <button class="chip" data-ytcat="E">E. 房仲傳說</button>
+              </div>
+              <div class="search-pill yt-search-pill">
+                <i data-lucide="search"></i>
+                <input type="search" id="yt-search" placeholder="搜尋影片標題、頻道或關鍵字..." autocomplete="off" />
+              </div>
+            </div>
+
+            <!-- 50-Video Exhibition Grid -->
+            <div class="yt-grid" id="yt-video-grid"></div>
+          </div>
+        </section>
+
+        <!-- ===================== VIEW 5: SAVED, SHARE STUDIO & SETTINGS ===================== -->
+        <section id="view-more" class="app-view" aria-label="我的收藏與工具設定">
+          <div class="view-scroll-container more-container">
+            <!-- Subscription & Tier Management Card -->
+            <div class="panel-card more-panel tier-summary-panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">資料庫分級權限與訂閱管理</div>
+                  <div class="panel-sub" id="more-tier-desc">目前權限：免費使用（僅開放新聞區＋街解析與 OpenStreetMap 定位）</div>
+                </div>
+                <span class="tier-status-chip" id="more-tier-badge">免費使用</span>
+              </div>
+              <div class="tier-quick-actions">
+                <button class="btn-secondary-navy btn-sm" id="btn-more-tier-free">免費使用（OSM 解析）</button>
+                <button class="btn-primary-red btn-sm" id="btn-more-tier-basic">🔓 進入初級閱覽（目前唯一開放）</button>
+                <button class="btn-amber-outline btn-sm" id="btn-more-open-tier-modal">📋 完整 4 級權限與訂閱機制</button>
+              </div>
+            </div>
+
+            <!-- Quick Action Hero Cards -->
+            <div class="more-tools-grid">
+              <button class="tool-hero-card tool-card-red" id="btn-more-share-studio">
+                <div class="tool-icon"><i data-lucide="lock"></i></div>
+                <div class="tool-copy">
+                  <h3>社群偵查圖卡工坊 <span class="inline-lock-tag">🔒 中高級</span></h3>
+                  <p>中高級訂閱制解鎖：一鍵產出 1:1 (IG/FB) 或 16:9 橫幅 PNG 圖卡與貼文文案</p>
+                </div>
+                <i data-lucide="chevron-right" class="tool-arrow"></i>
+              </button>
+
+              <button class="tool-hero-card tool-card-blue" id="btn-more-install-pwa">
+                <div class="tool-icon"><i data-lucide="smartphone"></i></div>
+                <div class="tool-copy">
+                  <h3>安裝成手機 App (PWA)</h3>
+                  <p id="pwa-install-desc">加入主畫面即可全螢幕啟動，支援離線瀏覽 60 日快取檔案</p>
+                </div>
+                <i data-lucide="chevron-right" class="tool-arrow"></i>
+              </button>
+            </div>
+
+            <!-- Saved Bookmarks Section -->
+            <div class="panel-card more-panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">我的收藏案件</div>
+                  <div class="panel-sub">點擊任何案件右上角的書籤圖示即可加入個人追蹤清單</div>
+                </div>
+                <span class="count-pill mono" id="saved-list-count">0 筆</span>
+              </div>
+              <div id="saved-cases-list" class="saved-list"></div>
+            </div>
+
+            <!-- App Sync & Cache Controls -->
+            <div class="panel-card more-panel">
+              <div class="panel-header">
+                <div class="panel-title">資料同步與離線暫存管理</div>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">每 30 分鐘自動同步 Google 新聞 <span class="inline-lock-tag">🔒 中高級</span></div>
+                  <div class="setting-sub" id="last-sync-label">目前為分級保護模式（僅中高級以上解鎖即時新聞同步）</div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="toggle-auto-sync" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">全國不動產履歷事件資料庫（759 筆入庫統計） <span class="inline-lock-tag">🔒 中高級／高級</span></div>
+                  <div class="setting-sub" id="realty-db-status">正在載入全國不動產履歷資料庫統計摘要…</div>
+                </div>
+                <button class="btn-amber-outline btn-sm" data-open-tier="pro"><i data-lucide="lock"></i>解鎖說明</button>
+              </div>
+              <div class="setting-row setting-row-col">
+                <div class="setting-row-full">
+                  <div class="setting-title">不動產履歷 FastAPI 即時同步網址 <span class="inline-lock-tag tag-ent">🔒 高級機構訂閱制</span></div>
+                  <div class="setting-sub">限不動產業者及金融鑑價機構訂閱解鎖：串接 `/api/v1/incidents` 取得核准事件、114 份附件索引與 24 組同址併案關聯</div>
+                </div>
+                <div class="csv-input-row">
+                  <input type="url" id="realty-api-url" class="text-input" placeholder="🔒 限高級機構訂閱制啟用（不動產業者／金融鑑價機構）" />
+                  <button class="btn-secondary-navy btn-sm" id="btn-sync-realty-api"><i data-lucide="lock"></i>同步 API</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">新聞區＋街解析與 OpenStreetMap 定位 <span class="inline-open-tag">免費開放</span></div>
+                  <div class="setting-sub" id="weekly-db-status">所有訪客皆可免費貼上新聞自動解析區／街並以 OSM 座標定位</div>
+                </div>
+                <button class="btn-secondary-navy btn-sm" id="btn-more-news-parser"><i data-lucide="newspaper"></i>貼上新聞解析</button>
+              </div>
+              <div class="setting-row setting-row-col">
+                <div class="setting-row-full">
+                  <div class="setting-title">每週一自動化來源（Google 試算表公開 CSV） <span class="inline-lock-tag tag-ent">🔒 高級機構訂閱制</span></div>
+                  <div class="setting-sub">限不動產業者及金融鑑價機構訂閱啟用每週一自動化資料同步排程</div>
+                </div>
+                <div class="csv-input-row">
+                  <input type="url" id="sheet-csv-url" class="text-input" placeholder="🔒 限高級機構訂閱制啟用 CSV 自動排程同步" />
+                  <button class="btn-secondary-navy btn-sm" id="btn-sync-csv"><i data-lucide="lock"></i>同步 CSV</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">批次資料匯出與本地暫存 <span class="inline-lock-tag tag-ent">🔒 匯出限高級機構</span></div>
+                  <div class="setting-sub">JSON／CSV 批次匯出限不動產業者及金融鑑價機構（高級訂閱制）使用</div>
+                </div>
+                <div class="setting-btn-group">
+                  <button class="btn-secondary-navy btn-sm" id="btn-export-json"><i data-lucide="lock"></i>匯出 JSON</button>
+                  <button class="btn-danger-outline btn-sm" id="btn-reset-cache"><i data-lucide="trash-2"></i>重置暫存</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Official Links & Disclaimer -->
+            <div class="panel-card more-panel">
+              <div class="panel-header">
+                <div class="panel-title">官方頻道與資料來源聲明</div>
+              </div>
+              <div class="official-links-grid">
+                <a class="official-chip" href="./radar/" target="_blank" rel="noopener noreferrer">
+                  <i data-lucide="navigation"></i><span>步行近距定位雷達</span>
+                </a>
+                <a class="official-chip" href="https://www.facebook.com/unluckyhouse/" target="_blank" rel="noopener noreferrer">
+                  <i data-lucide="facebook"></i><span>Facebook 粉專</span>
+                </a>
+                <a class="official-chip" href="https://hakka1893.firstory.cc/checkout?planId=01a25600-9cde-b029-a694-3cd78982b95d" target="_blank" rel="noopener noreferrer">
+                  <i data-lucide="heart"></i><span>單筆贊助支持</span>
+                </a>
+                <a class="official-chip" href="https://open.spotify.com/show/1URAymqVTRVcdWmE3UtkoU?si=ac6bb3c0a2144d59" target="_blank" rel="noopener noreferrer">
+                  <i data-lucide="headphones"></i><span>Spotify Podcast</span>
+                </a>
+                <a class="official-chip" href="https://www.youtube.com/@unluckyhouse666" target="_blank" rel="noopener noreferrer">
+                  <i data-lucide="youtube"></i><span>YouTube @unluckyhouse666</span>
+                </a>
+                <a class="official-chip" href="https://judgment.judicial.gov.tw/FJUD/default.aspx" target="_blank" rel="noopener noreferrer">
+                  <i data-lucide="scale"></i><span>司法院裁判書系統</span>
+                </a>
+              </div>
+              <p class="disclaimer-text">
+                資料來源：自由時報、聯合報、三立新聞、東森新聞、民視、公視、中央社、Google 新聞、司法院裁判書系統及公開新聞媒體彙整（60日自動暫存）。本 App 僅供公開資訊研究與居住安全參考，詳細事實與法律認定請以原新聞報導及司法院正式裁判書為準。
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Mobile Bottom Navigation Bar -->
+      <nav class="bottom-nav" aria-label="底部功能列">
+        <button class="bottom-nav-item active" data-tab="radar">
+          <i data-lucide="radar"></i>
+          <span>雷達</span>
+        </button>
+        <button class="bottom-nav-item bottom-nav-trash" id="bottom-trash-radar">
+          <i data-lucide="trash-2"></i>
+          <span>清潔箱</span>
+        </button>
+        <button class="bottom-nav-item" data-tab="archive">
+          <i data-lucide="folder-search"></i>
+          <span>檔案</span>
+        </button>
+        <button class="bottom-nav-item" data-tab="yt">
+          <i data-lucide="clapperboard"></i>
+          <span>畫報</span>
+        </button>
+        <button class="bottom-nav-item" data-tab="more">
+          <div class="nav-icon-wrap">
+            <i data-lucide="bookmark-check"></i>
+            <span class="nav-badge" id="bottom-saved-badge" hidden>0</span>
+          </div>
+          <span>更多</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ===================== CASE DOSSIER BOTTOM SHEET / MODAL ===================== -->
+  <div class="sheet-backdrop" id="case-sheet-backdrop" hidden></div>
+  <aside class="bottom-sheet" id="case-sheet" aria-hidden="true" role="dialog" aria-labelledby="sheet-case-title">
+    <div class="sheet-handle-bar"><div class="sheet-handle"></div></div>
+    <div class="sheet-header">
+      <div class="sheet-badges" id="sheet-badges"></div>
+      <div class="sheet-header-actions">
+        <button class="icon-circle-btn" id="sheet-bookmark-btn" title="收藏案件">
+          <i data-lucide="bookmark"></i>
+        </button>
+        <button class="icon-circle-btn" id="sheet-close-btn" aria-label="關閉">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+    </div>
+    <div class="sheet-body">
+      <h2 id="sheet-case-title" class="sheet-title"></h2>
+      <div class="sheet-meta-row" id="sheet-meta-row"></div>
+      <p id="sheet-case-summary" class="sheet-summary"></p>
+      <div class="osm-info-callout" id="sheet-osm-box" hidden>
+        <div class="osm-info-copy">
+          <strong>🗺️ OpenStreetMap 新聞路段警戒區</strong>
+          <span id="sheet-osm-coords">僅標示新聞報導之「區＋路／街」警戒路段，非指特定門牌。</span>
+        </div>
+        <button class="btn-secondary-navy btn-sm" id="btn-sheet-view-osm">
+          <i data-lucide="map-pin"></i><span>OSM 街道定位</span>
+        </button>
+      </div>
+      <div class="address-locked-box" id="sheet-address-lock-box" hidden>
+        <div class="address-locked-copy">
+          <strong>🔒 精確地址與法院判決書已鎖定</strong>
+          <span>目前為【初級閱覽】僅顯示縣市與行政區摘要；精確路段／地址、藍字查核線索與司法院判決書限【中高級訂閱制】解鎖。</span>
+        </div>
+        <button class="btn-amber-outline btn-sm" id="btn-sheet-unlock-tier">查看中高級方案</button>
+      </div>
+      <div class="sheet-source-box">
+        <span class="source-label">新聞／檔案來源</span>
+        <span class="source-name" id="sheet-case-source"></span>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn-secondary-navy" id="sheet-share-btn">
+        <i data-lucide="image-down"></i><span>製作圖卡</span>
+      </button>
+      <button class="btn-emerald-outline" id="sheet-tigers-btn" hidden>
+        <i data-lucide="music"></i><span>兩隻老虎提示音</span>
+      </button>
+      <a class="btn-emerald-nav" id="sheet-nav-btn" target="_blank" rel="noopener noreferrer" hidden>
+        <i data-lucide="navigation"></i><span>Google 步行導航</span>
+      </a>
+      <a class="btn-amber-outline" id="sheet-judgment-btn" target="_blank" rel="noopener noreferrer" hidden>
+        <i data-lucide="scale"></i><span id="sheet-judgment-label">判決書</span>
+      </a>
+      <a class="btn-primary-red" id="sheet-news-btn" target="_blank" rel="noopener noreferrer">
+        <i data-lucide="external-link"></i><span>閱讀原報導</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- ===================== MOBILE ADVANCED FILTER SHEET ===================== -->
+  <div class="sheet-backdrop" id="filter-sheet-backdrop" hidden></div>
+  <aside class="bottom-sheet filter-sheet" id="filter-sheet" aria-hidden="true" role="dialog">
+    <div class="sheet-handle-bar"><div class="sheet-handle"></div></div>
+    <div class="sheet-header">
+      <h3 class="panel-title">進階偵查篩選</h3>
+      <button class="icon-circle-btn" id="filter-sheet-close"><i data-lucide="x"></i></button>
+    </div>
+    <div class="sheet-body filter-sheet-body">
+      <div class="filter-group">
+        <label class="filter-group-label">年份區間</label>
+        <div class="pill-wrap" id="mobile-era-pills">
+          <button class="era-pill active" data-era="ALL">全部 50 年</button>
+          <button class="era-pill" data-era="2017-2026">近 10 年 (2017–2026)</button>
+          <button class="era-pill" data-era="2007-2026">近 20 年 (2007–2026)</button>
+          <button class="era-pill" data-era="2007-2016">2007–2016</button>
+          <button class="era-pill" data-era="1997-2006">1997–2006</button>
+          <button class="era-pill" data-era="1987-1996">1987–1996</button>
+          <button class="era-pill" data-era="1977-1986">1977–1986</button>
+        </div>
+      </div>
+      <div class="filter-group">
+        <label class="filter-group-label" for="mobile-year-select">指定單一年份</label>
+        <select id="mobile-year-select" class="app-select full-width">
+          <option value="ALL">不限單一年份</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-group-label">快速縮放區域</label>
+        <div class="pill-wrap" id="mobile-region-pills">
+          <button class="era-pill active" data-region="all">全台</button>
+          <button class="era-pill" data-region="north">北台灣</button>
+          <button class="era-pill" data-region="central">中台灣</button>
+          <button class="era-pill" data-region="south">南台灣</button>
+          <button class="era-pill" data-region="east">東台灣</button>
+        </div>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn-secondary-navy" id="btn-reset-filters">重設條件</button>
+      <button class="btn-primary-red" id="btn-apply-filters">套用並查看地圖</button>
+    </div>
+  </aside>
+
+  <!-- ===================== SOCIAL SHARE CARD STUDIO MODAL ===================== -->
+  <div class="modal-backdrop" id="share-modal" hidden>
+    <div class="modal-dialog share-modal-dialog" role="dialog" aria-labelledby="share-modal-title">
+      <div class="modal-header">
+        <div>
+          <h3 id="share-modal-title">生成社群分享偵查圖卡</h3>
+          <div class="panel-sub">高對比紅藍白檔案風格 · 直接下載 PNG 或複製文案</div>
+        </div>
+        <button class="icon-circle-btn" id="share-modal-close" aria-label="關閉"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body share-modal-body">
+        <div class="share-controls-row">
+          <div class="ratio-tabs">
+            <button class="ratio-tab active" data-ratio="1:1">1:1 正方形 (IG/FB)</button>
+            <button class="ratio-tab" data-ratio="16:9">16:9 橫幅 (YT/封面)</button>
+          </div>
+          <select id="share-case-select" class="app-select share-case-select" aria-label="選擇圖卡案件"></select>
+        </div>
+
+        <div class="share-preview-grid">
+          <div class="canvas-stage">
+            <canvas id="share-canvas" width="1080" height="1080"></canvas>
+          </div>
+          <div class="caption-stage">
+            <label class="filter-group-label" for="share-caption-textarea">社群貼文文案（可直接編輯）</label>
+            <textarea id="share-caption-textarea" rows="8"></textarea>
+            <div class="share-action-buttons">
+              <button class="btn-secondary-navy" id="btn-copy-caption">
+                <i data-lucide="copy"></i><span>複製貼文文案</span>
+              </button>
+              <button class="btn-primary-red" id="btn-download-png">
+                <i data-lucide="download"></i><span>下載 PNG 圖卡</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== YOUTUBE PLAYER MODAL ===================== -->
+  <div class="modal-backdrop" id="yt-modal" hidden>
+    <div class="modal-dialog yt-modal-dialog" role="dialog" aria-labelledby="yt-modal-title">
+      <div class="modal-header">
+        <div class="yt-modal-heading">
+          <span class="era-badge" id="yt-modal-cat">調查命案</span>
+          <h3 id="yt-modal-title">影片播放</h3>
+        </div>
+        <button class="icon-circle-btn" id="yt-modal-close" aria-label="關閉"><i data-lucide="x"></i></button>
+      </div>
+      <div class="yt-player-wrap">
+        <iframe id="yt-iframe" src="" title="YouTube 影片播放器" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      </div>
+      <div class="yt-modal-footer">
+        <p id="yt-modal-summary"></p>
+        <div class="yt-modal-links">
+          <span class="muted-sm" id="yt-modal-meta"></span>
+          <a id="yt-external-link" class="btn-primary-red btn-sm" target="_blank" rel="noopener noreferrer">
+            <i data-lucide="external-link"></i><span>在 YouTube 開啟</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== NEWS STREET PARSER MODAL ===================== -->
+  <div class="modal-backdrop" id="news-parser-modal" hidden>
+    <div class="modal-dialog parser-modal-dialog" role="dialog" aria-labelledby="parser-modal-title">
+      <div class="modal-header">
+        <div>
+          <h3 id="parser-modal-title">📰 貼上新聞自動解析「區＋街」加入警戒</h3>
+          <div class="panel-sub">與步行近距定位雷達共用解析引擎 · 僅標示新聞報導路段，非特定門牌</div>
+        </div>
+        <button class="icon-circle-btn" id="news-parser-close" aria-label="關閉"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body parser-modal-body">
+        <div class="filter-group">
+          <label class="filter-group-label" for="news-paste-input">貼上新聞標題或內文（系統自動抽出縣市、行政區與路／街名）</label>
+          <textarea id="news-paste-input" class="news-textarea" rows="3" placeholder="例如：快訊／北市大安區忠孝東路四段巷弄清晨驚傳公寓火警，警消拉水線灌救..."></textarea>
+          <div class="sample-chips" id="news-sample-chips">
+            <button class="era-pill" data-sample="快訊／北市大安區忠孝東路四段巷弄清晨驚傳公寓火警，警消拉水線灌救">範例 1：大安區忠孝東路</button>
+            <button class="era-pill" data-sample="新北中和區景平路某社區大樓傳出墜樓意外，警方封鎖現場調查">範例 2：中和區景平路</button>
+            <button class="era-pill" data-sample="高雄左營區博愛二路民宅深夜竄出濃煙火警，住戶緊急疏散">範例 3：左營區博愛二路</button>
+          </div>
+        </div>
+
+        <div class="parsed-preview">
+          <div class="parsed-row"><span class="parsed-k">解析縣市／行政區</span><strong id="pv-region">尚未輸入</strong></div>
+          <div class="parsed-row"><span class="parsed-k">解析路／街路段</span><strong id="pv-street" class="pv-highlight">等待解析…</strong></div>
+          <div class="parsed-row"><span class="parsed-k">案件分類／警戒半徑</span><strong id="pv-cat">新聞路段警戒 · 380m</strong></div>
+          <div class="parsed-row"><span class="parsed-k">座標定位引擎</span><strong id="pv-geo-engine">OpenStreetMap (Nominatim) 即時定位</strong></div>
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-group-label" for="news-url-input">原新聞網址（選填）</label>
+          <input type="url" id="news-url-input" class="text-input" placeholder="https://news.ltn.com.tw/..." />
+        </div>
+
+        <div class="parser-actions parser-actions-dual">
+          <button class="btn-secondary-navy" id="btn-add-street-alert">
+            <i data-lucide="map-pin-plus"></i><span>加入雷達與檔案庫</span>
+          </button>
+          <button class="btn-primary-red" id="btn-add-and-osm">
+            <i data-lucide="map"></i><span>加入並開啟 OSM 街道定位</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 4-TIER SUBSCRIPTION & ACCESS CONTROL MODAL ===================== -->
+  <div class="modal-backdrop" id="tier-modal" hidden>
+    <div class="modal-dialog tier-modal-dialog" role="dialog" aria-labelledby="tier-modal-title">
+      <div class="modal-header">
+        <div>
+          <h3 id="tier-modal-title">🛡️ 資料庫分級閱覽與訂閱機制說明</h3>
+          <div class="panel-sub">目前僅開放訂閱者「初級閱覽」，免費使用僅開放新聞區＋街解析與 OpenStreetMap 定位；中高級與高級機構層級全面鎖定</div>
+        </div>
+        <button class="icon-circle-btn" id="tier-modal-close" aria-label="關閉"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body tier-modal-body">
+        <!-- Current Active Mode Switcher -->
+        <div class="tier-current-bar">
+          <div>
+            <div class="tier-current-label">目前啟用權限</div>
+            <div class="tier-current-name" id="tier-modal-current-name">免費使用（新聞解析＋OSM 定位）</div>
+          </div>
+          <div class="tier-switch-group">
+            <button class="btn-secondary-navy btn-sm" id="btn-modal-set-free">切換免費使用</button>
+            <button class="btn-primary-red btn-sm" id="btn-modal-set-basic">🔓 以初級閱覽訂閱者進入</button>
+          </div>
+        </div>
+
+        <!-- 4-Tier Matrix Grid -->
+        <div class="tier-grid" id="tier-cards-grid">
+          <article class="tier-card" data-tier-card="free">
+            <div class="tier-card-head">
+              <span class="tier-badge badge-open">開放中</span>
+              <span class="mono muted-sm">LEVEL 0</span>
+            </div>
+            <h4>免費使用</h4>
+            <div class="tier-audience">所有訪客免登入直接體驗</div>
+            <ul class="tier-feature-list">
+              <li>✅ 貼上新聞標題／內文，自動解析「縣市＋行政區＋路／街」</li>
+              <li>✅ 串接 OpenStreetMap（OSM）即時座標定位與路段警戒測試</li>
+              <li>✅ 免費整合「臺北市行人專用清潔箱雷達」（751 處官方點位＋《兩隻老虎》蜂鳴提示音）</li>
+              <li>🔒 不開放內建 50 年歷史事故庫、不動產履歷庫與判決書</li>
+            </ul>
+          </article>
+
+          <article class="tier-card" data-tier-card="basic">
+            <div class="tier-card-head">
+              <span class="tier-badge badge-basic">目前唯一開放訂閱層級</span>
+              <span class="mono muted-sm">LEVEL 1</span>
+            </div>
+            <h4>初級閱覽（訂閱者開放）</h4>
+            <div class="tier-audience">一般訂閱者、租屋與購屋前期區域評估</div>
+            <ul class="tier-feature-list">
+              <li>✅ 包含免費使用全部功能（新聞解析＋OSM 定位）</li>
+              <li>✅ 開放 50 年核心事故泡泡雷達地圖與年代趨勢圖表</li>
+              <li>✅ 案件清單與摘要<strong>僅顯示至縣市＋行政區</strong>（自動遮罩路段門牌）</li>
+              <li>🔒 鎖定：精確地址、法院判決書、759 筆不動產履歷明細</li>
+            </ul>
+          </article>
+
+          <article class="tier-card tier-locked" data-tier-card="pro">
+            <div class="tier-card-head">
+              <span class="tier-badge badge-pro">🔒 已鎖定・訂閱制</span>
+              <span class="mono muted-sm">LEVEL 2</span>
+            </div>
+            <h4>中高級訂閱制</h4>
+            <div class="tier-audience">購屋剛需族、資深投資人、法拍與案件研究員</div>
+            <ul class="tier-feature-list">
+              <li>🔓 完整解鎖<strong>精確路段與地址線索</strong>（含 574 筆藍字查核狀態）</li>
+              <li>🔓 完整解鎖<strong>司法院法院判決書字號與直達查詢連結</strong></li>
+              <li>🔓 開放檢索 759 筆《全國不動產履歷資料庫》明細與 57 筆法拍標記</li>
+              <li>🔓 解鎖亞洲五區旅宿事故檔案、即時新聞 RSS 同步與偵查圖卡</li>
+            </ul>
+          </article>
+
+          <article class="tier-card tier-locked" data-tier-card="enterprise">
+            <div class="tier-card-head">
+              <span class="tier-badge badge-ent">🔒 已鎖定・機構專案</span>
+              <span class="mono muted-sm">LEVEL 3</span>
+            </div>
+            <h4>高級訂閱制（機構專用）</h4>
+            <div class="tier-audience">專為「不動產業者」及「金融鑑價機構」開放訂閱</div>
+            <ul class="tier-feature-list">
+              <li>🔓 包含中高級訂閱制全部地址、判決書與不動產履歷權限</li>
+              <li>🔓 開放不動產履歷 FastAPI（<code>/api/v1/incidents</code>）即時 API 串接</li>
+              <li>🔓 開放 CSV／JSON 批次匯出、每週一自動化排程同步與稽核報表</li>
+              <li>🔓 解鎖 114 份佐證附件索引、24 組同址併案關聯與多席次企業授權</li>
+            </ul>
+          </article>
+        </div>
+
+        <!-- Locked Realty DB Aggregated Stats Preview -->
+        <div class="realty-stats-strip" id="tier-realty-stats">
+          <div class="realty-stats-title">🏛️ 全國不動產履歷事件資料庫（2024–2025 清洗入庫統計・明細已鎖定保護）</div>
+          <div class="realty-kpi-row" id="tier-realty-kpis">
+            <div class="rkpi"><strong class="mono">759</strong><span>事件總筆數</span></div>
+            <div class="rkpi"><strong class="mono">21 / 209</strong><span>縣市 / 行政區</span></div>
+            <div class="rkpi"><strong class="mono">574</strong><span>藍字查核地址</span></div>
+            <div class="rkpi"><strong class="mono">57</strong><span>法拍屋標記</span></div>
+            <div class="rkpi"><strong class="mono">114 / 24</strong><span>附件 / 同址關聯</span></div>
+          </div>
+          <div class="realty-stats-note" id="tier-realty-note">為保障資料分級安全，不動產履歷明細不於公開靜態端下發，將於中高級／高級訂閱核准後透過授權後端供應。</div>
+        </div>
+
+        <!-- Subscription Mechanism Steps -->
+        <div class="sub-steps-box">
+          <div class="sub-steps-title">📌 訂閱機制與權限開通流程</div>
+          <ol class="sub-steps-list">
+            <li><strong>初級閱覽（目前唯一開放）</strong>：訂閱者點擊上方「以初級閱覽訂閱者進入」即可閱覽台灣 50 年核心雷達與縣市＋行政區摘要；詳細地址與法院判決書一律鎖定。</li>
+            <li><strong>中高級訂閱制（地址＋法院判決書）</strong>：請先前往官方 Firstory 訂閱贊助頁面完成方案支持，並將訂閱憑證私訊「臺灣凶宅搜查檔案」Facebook 粉絲專頁，經審核後配發個人授權金鑰開通。</li>
+            <li><strong>高級訂閱制（不動產業者及金融鑑價機構）</strong>：專供房仲總部、地政士、銀行授信與金融鑑價機構申請；請私訊 Facebook 粉絲專頁並提供機構統編與執業資格，簽署資料合規使用條款後開通 API 與批次匯出權限。</li>
+          </ol>
+          <div class="sub-cta-row">
+            <a class="btn-primary-red" href="https://hakka1893.firstory.cc/checkout?planId=01a25600-9cde-b029-a694-3cd78982b95d" target="_blank" rel="noopener noreferrer">
+              <i data-lucide="heart"></i><span>前往 Firstory 訂閱／贊助方案</span>
+            </a>
+            <a class="btn-secondary-navy" href="https://www.facebook.com/unluckyhouse/" target="_blank" rel="noopener noreferrer">
+              <i data-lucide="facebook"></i><span>私訊粉專申請開通／機構洽談</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- CDN Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <!-- App ES Module Entry -->
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

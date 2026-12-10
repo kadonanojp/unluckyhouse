@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050b14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="近距警示雷達" />
+  <title>步行近距定位雷達｜臺灣凶宅搜查檔案</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="./css/radar-app.css" />
+</head>
+<body data-threat="safe">
+  <!-- Full-screen red pulse vignette on close danger -->
+  <div class="danger-vignette" id="danger-vignette" aria-hidden="true"></div>
+
+  <div class="radar-app-shell">
+    <!-- Top Tactical Bar -->
+    <header class="tactical-topbar">
+      <div class="topbar-brand">
+        <div class="radar-logo">
+          <i data-lucide="radar"></i>
+          <span class="status-dot" id="power-status-dot"></span>
+        </div>
+        <div class="brand-copy">
+          <h1>步行近距定位雷達</h1>
+          <div class="brand-sub mono" id="gps-status-text">STANDBY · 等待啟動聲納</div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button class="topbar-trash-btn" id="btn-topbar-trash" title="獨立切換：臺北市行人專用清潔箱雷達（751 處・《兩隻老虎》提示音）">
+          <i data-lucide="trash-2"></i><span>台北清潔箱</span>
+        </button>
+        <button class="topbar-tier-btn" id="btn-open-tier-modal" title="查看分級權限與訂閱機制">
+          <i data-lucide="shield-check"></i><span id="topbar-tier-label">免費使用</span>
+        </button>
+        <a class="topbar-home-link" href="../" target="_blank" rel="noopener noreferrer" title="前往臺灣凶宅搜查檔案 50 年主站 App">
+          <i data-lucide="folder-search"></i><span>50年主站</span>
+        </a>
+        <div class="mode-switch" role="tablist" aria-label="檢視切換">
+          <button class="mode-btn active" data-view="scope" role="tab" aria-selected="true">
+            <i data-lucide="crosshair"></i><span>雷達</span>
+          </button>
+          <button class="mode-btn" data-view="map" role="tab" aria-selected="false">
+            <i data-lucide="map"></i><span>地圖</span>
+          </button>
+        </div>
+        <button class="icon-btn" id="btn-audio-settings" aria-label="音效與偵測設定" title="音效與偵測設定">
+          <i data-lucide="sliders-horizontal"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Interactive Stage -->
+    <main class="tactical-main">
+      <!-- Left / Top: Radar Scope + Map + Distance Telemetry -->
+      <section class="scanner-column">
+        <!-- Threat & Telemetry HUD -->
+        <div class="telemetry-hud">
+          <div class="hud-left">
+            <div class="threat-badge" id="threat-badge">
+              <span class="threat-led"></span>
+              <span id="threat-label">LV.0 安全巡航</span>
+            </div>
+            <div class="target-title" id="locked-target-title">尚未鎖定目標案件</div>
+            <div class="target-meta" id="locked-target-meta">點擊下方「啟動定位雷達」或「模擬步行體驗」開始偵測</div>
+          </div>
+
+          <div class="hud-right">
+            <div class="distance-readout">
+              <span class="dist-num mono" id="distance-value">---</span>
+              <span class="dist-unit mono" id="distance-unit">m</span>
+            </div>
+            <div class="hud-sub-stats mono">
+              <span id="walk-eta">步行約 -- 分</span>
+              <span>·</span>
+              <span id="beep-rate-label">給愛麗絲待機</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- News Street-Zone Alert Banner (shown when inside a news-reported District+Street zone) -->
+        <div class="street-zone-banner" id="street-zone-banner" hidden>
+          <div class="sz-icon"><i data-lucide="triangle-alert"></i></div>
+          <div class="sz-copy">
+            <div class="sz-title" id="street-zone-title">新聞報導路段警戒</div>
+            <div class="sz-sub" id="street-zone-sub">僅標示新聞報導之「區＋路／街」警戒路段，非指特定門牌，請留意周遭安全。</div>
+          </div>
+        </div>
+
+        <!-- Scope / Map Viewport -->
+        <div class="viewport-frame">
+          <!-- Canvas Tactical Radar Scope -->
+          <div id="scope-pane" class="viewport-pane active">
+            <canvas id="radar-canvas"></canvas>
+
+            <!-- Center Compass Bearing Badge -->
+            <div class="scope-overlay-tl mono">
+              <div>RNG <span id="hud-range-label">1.5 km</span></div>
+              <div>HDG <span id="hud-heading-label">000° N</span></div>
+            </div>
+
+            <!-- Live Beep Visualizer Meter -->
+            <div class="scope-overlay-tr">
+              <div class="beep-meter" id="beep-meter">
+                <span class="meter-bar"></span>
+                <span class="meter-bar"></span>
+                <span class="meter-bar"></span>
+                <span class="meter-bar"></span>
+                <span class="meter-bar"></span>
+              </div>
+              <span class="mono meter-hz" id="hud-freq-label">OFF</span>
+            </div>
+
+            <!-- Range Selector Pills inside Scope -->
+            <div class="scope-range-pills" id="range-pills">
+              <button class="range-pill" data-range="500">500m</button>
+              <button class="range-pill active" data-range="1500">1.5km</button>
+              <button class="range-pill" data-range="3000">3km</button>
+              <button class="range-pill" data-range="10000">10km</button>
+            </div>
+          </div>
+
+          <!-- Leaflet Street Map Pane -->
+          <div id="map-pane" class="viewport-pane">
+            <div id="proximity-map" class="proximity-map"></div>
+            <button class="recenter-map-btn" id="btn-recenter-map" title="回到目前位置">
+              <i data-lucide="locate-fixed"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Action Dock: Start Live GPS vs Walk Simulator + Mute -->
+        <div class="control-dock">
+          <button class="btn-power" id="btn-toggle-gps">
+            <i data-lucide="navigation"></i>
+            <span id="btn-gps-label">啟動真實 GPS 雷達</span>
+          </button>
+
+          <button class="btn-sim" id="btn-toggle-sim">
+            <i data-lucide="footprints"></i>
+            <span id="btn-sim-label">模擬步行測試</span>
+          </button>
+
+          <button class="btn-mute" id="btn-toggle-mute" aria-label="切換靜音" title="切換音效靜音">
+            <i data-lucide="volume-2" id="mute-icon"></i>
+          </button>
+        </div>
+
+        <!-- Interactive Walking Simulator Bar (Shown when Simulator Mode is active) -->
+        <div class="sim-panel" id="sim-panel" hidden>
+          <div class="sim-panel-head">
+            <div class="sim-title">
+              <span class="sim-badge mono">SIMULATOR</span>
+              <span>步行逼近模擬器（即時體驗遠→近《給愛麗絲》加速）</span>
+            </div>
+            <div class="sim-head-actions">
+              <button class="btn-sim-mini active" id="btn-sim-autowalk">
+                <i data-lucide="play"></i><span>自動逼近</span>
+              </button>
+              <button class="btn-sim-mini" id="btn-sim-reset">
+                <i data-lucide="rotate-ccw"></i><span>重置 1.2km</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="sim-slider-row">
+            <span class="mono sim-edge">極近 10m</span>
+            <input type="range" id="sim-distance-slider" min="10" max="2000" step="5" value="950" />
+            <span class="mono sim-edge">遠距 2000m</span>
+          </div>
+
+          <div class="sim-presets">
+            <button class="sim-preset-btn" data-dist="1400">1400m 安全</button>
+            <button class="sim-preset-btn" data-dist="600">600m 警戒</button>
+            <button class="sim-preset-btn" data-dist="220">220m 逼近</button>
+            <button class="sim-preset-btn" data-dist="75">75m 高危</button>
+            <button class="sim-preset-btn danger" data-dist="22">22m 零距離警報</button>
+          </div>
+        </div>
+
+        <!-- Community & Sponsorship Bar -->
+        <div class="community-bar">
+          <a class="comm-link comm-main-app" href="../" target="_blank" rel="noopener noreferrer">
+            <i data-lucide="folder-search"></i>
+            <span>前往 50 年主站 App（全台雷達・判決・旅宿・畫報）</span>
+            <i data-lucide="external-link" class="comm-ext"></i>
+          </a>
+          <a class="comm-link comm-fb" href="https://www.facebook.com/unluckyhouse/" target="_blank" rel="noopener noreferrer">
+            <i data-lucide="facebook"></i>
+            <span>Facebook 粉絲專頁</span>
+            <i data-lucide="external-link" class="comm-ext"></i>
+          </a>
+          <a class="comm-link comm-sponsor" href="https://hakka1893.firstory.cc/checkout?planId=01a25600-9cde-b029-a694-3cd78982b95d" target="_blank" rel="noopener noreferrer">
+            <i data-lucide="heart"></i>
+            <span>單筆贊助支持</span>
+            <i data-lucide="external-link" class="comm-ext"></i>
+          </a>
+        </div>
+      </section>
+
+      <!-- Right / Bottom: Nearby Cases Sorted by Distance -->
+      <aside class="nearby-column">
+        <div class="free-radar-banner" id="free-radar-banner">
+          <div class="frb-copy" id="free-radar-banner-text">
+            <strong>免費使用模式</strong>：僅開放「新聞區＋街解析與 OpenStreetMap 定位」；內建資料庫已依分級鎖定。
+          </div>
+          <div class="frb-actions">
+            <button class="frb-btn frb-osm" id="btn-banner-osm">📰 解析新聞＋OSM</button>
+            <button class="frb-btn frb-basic" id="btn-banner-basic">🔓 進入初級閱覽</button>
+            <button class="frb-btn frb-info" id="btn-banner-tier">📋 分級與訂閱</button>
+          </div>
+        </div>
+
+        <div class="nearby-header">
+          <div>
+            <h2>周遭警戒與路段偵測清單</h2>
+            <div class="nearby-sub" id="nearby-sub">免費開放新聞區＋街解析與 OSM 定位；訂閱者開放初級閱覽</div>
+          </div>
+          <div class="nearby-tools">
+            <button class="chip-btn chip-btn-amber" id="btn-open-news-parser" title="免費開放：貼上新聞標題自動解析區與街並以 OSM 定位">
+              <i data-lucide="newspaper"></i><span>解析新聞路段</span>
+            </button>
+            <button class="chip-btn" id="btn-drop-nearby-test" title="在目前位置附近 240m 建立模擬偵測案點">
+              <i data-lucide="map-pin-plus"></i><span>附近試測點</span>
+            </button>
+            <button class="chip-btn chip-btn-locked" id="btn-sync-live-news" title="中高級訂閱制解鎖：即時同步 Google 新聞">
+              <i data-lucide="lock"></i><span>同步新聞</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="region-filter-row" id="region-filter-row">
+          <button class="filter-chip active" data-scope="TW" id="filter-chip-tw">可用案件</button>
+          <button class="filter-chip" data-scope="STREET" id="filter-chip-street">📰 OSM 路段警戒</button>
+          <button class="filter-chip filter-chip-trash" data-scope="TRASH" id="filter-chip-trash">🗑️ 台北清潔箱 (751)</button>
+          <button class="filter-chip filter-chip-locked" data-scope="REALTY" id="filter-chip-realty">🔒 履歷庫 759（中高級）</button>
+          <button class="filter-chip filter-chip-locked" data-scope="ALL" id="filter-chip-all">🔒 海外旅宿（中高級）</button>
+        </div>
+
+        <div class="nearby-list" id="nearby-list"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Settings Bottom Sheet / Modal -->
+  <div class="sheet-backdrop" id="settings-backdrop" hidden></div>
+  <aside class="settings-sheet" id="settings-sheet" hidden role="dialog" aria-labelledby="settings-title">
+    <div class="sheet-head">
+      <h3 id="settings-title">聲納蜂鳴與警示設定</h3>
+      <button class="icon-btn" id="btn-close-settings" aria-label="關閉設定"><i data-lucide="x"></i></button>
+    </div>
+
+    <div class="sheet-content">
+      <div class="setting-block">
+        <label class="setting-label">警示音效模式</label>
+        <div class="sound-profile-grid" id="sound-profile-grid">
+          <button class="profile-btn active" data-profile="elise">
+            <i data-lucide="music"></i>
+            <strong>給愛麗絲</strong>
+            <span>事故屋遠→近加速</span>
+          </button>
+          <button class="profile-btn" data-profile="tigers">
+            <i data-lucide="trash-2"></i>
+            <strong>兩隻老虎</strong>
+            <span>清潔箱專屬曲調</span>
+          </button>
+          <button class="profile-btn" data-profile="sonar">
+            <i data-lucide="waves"></i>
+            <strong>偵查聲納</strong>
+            <span>水下聲納回音</span>
+          </button>
+          <button class="profile-btn" data-profile="silent">
+            <i data-lucide="vibrate"></i>
+            <strong>靜音震動</strong>
+            <span>僅閃爍與震動</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="setting-block">
+        <div class="setting-row-between">
+          <label class="setting-label" for="volume-slider">警示音量</label>
+          <span class="mono" id="volume-value">80%</span>
+        </div>
+        <input type="range" id="volume-slider" min="0" max="100" value="80" class="styled-range" />
+      </div>
+
+      <div class="setting-block">
+        <div class="setting-row-between">
+          <label class="setting-label" for="alert-radius-slider">開始發出蜂鳴的警戒距離</label>
+          <span class="mono" id="alert-radius-value">1500 m</span>
+        </div>
+        <input type="range" id="alert-radius-slider" min="200" max="5000" step="100" value="1500" class="styled-range" />
+      </div>
+
+      <div class="setting-block">
+        <div class="setting-row-between">
+          <div>
+            <div class="setting-label">手機震動警示（支援裝置）</div>
+            <div class="setting-hint">距離小於 150m 時配合蜂鳴同步震動</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-vibrate" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-block">
+        <div class="setting-row-between">
+          <div>
+            <div class="setting-label">啟動手機羅盤方向同步</div>
+            <div class="setting-hint">轉動手機時雷達方向會隨面向角度旋轉</div>
+          </div>
+          <button class="chip-btn" id="btn-enable-compass">啟用羅盤</button>
+        </div>
+      </div>
+
+      <div class="setting-block">
+        <label class="setting-label" for="sheet-csv-url">每週一自動化 CSV 來源 <span class="lock-pill-sm">🔒 高級機構訂閱制</span></label>
+        <div class="setting-hint" id="live-sync-status">限不動產業者及金融鑑價機構（高級訂閱制）開通 CSV／API 自動化排程同步。</div>
+        <div class="csv-input-row">
+          <input type="url" id="sheet-csv-url" class="text-input" placeholder="🔒 限高級機構訂閱制啟用 CSV 自動排程同步" />
+          <button class="chip-btn chip-btn-locked" id="btn-sync-csv"><i data-lucide="lock"></i>同步</button>
+        </div>
+      </div>
+
+      <button class="btn-test-beep" id="btn-test-beep">
+        <i data-lucide="music"></i><span>試聽事故屋「遠 → 近」給愛麗絲加速警示</span>
+      </button>
+      <button class="btn-test-beep btn-test-tigers" id="btn-test-tigers">
+        <i data-lucide="trash-2"></i><span>試聽台北清潔箱「兩隻老虎」近距加速提示音</span>
+      </button>
+
+      <div class="setting-block">
+        <label class="setting-label">主站系統、官方社群與贊助支持</label>
+        <div class="community-bar">
+          <a class="comm-link comm-main-app" href="../" target="_blank" rel="noopener noreferrer">
+            <i data-lucide="folder-search"></i>
+            <span>50 年主站 App（全台雷達・判決・旅宿）</span>
+          </a>
+          <a class="comm-link comm-fb" href="https://www.facebook.com/unluckyhouse/" target="_blank" rel="noopener noreferrer">
+            <i data-lucide="facebook"></i>
+            <span>Facebook 粉專</span>
+          </a>
+          <a class="comm-link comm-sponsor" href="https://hakka1893.firstory.cc/checkout?planId=01a25600-9cde-b029-a694-3cd78982b95d" target="_blank" rel="noopener noreferrer">
+            <i data-lucide="heart"></i>
+            <span>單筆贊助支持</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- News Street Parser Sheet -->
+  <div class="sheet-backdrop" id="parser-backdrop" hidden></div>
+  <aside class="settings-sheet parser-sheet" id="news-parser-sheet" hidden role="dialog" aria-labelledby="parser-title">
+    <div class="sheet-head">
+      <h3 id="parser-title">📰 貼上新聞自動解析「區＋街」加入警戒</h3>
+      <button class="icon-btn" id="btn-close-parser" aria-label="關閉"><i data-lucide="x"></i></button>
+    </div>
+    <div class="sheet-content">
+      <div class="setting-block">
+        <label class="setting-label" for="news-paste-input">貼上新聞標題或內文（系統自動抽出縣市、行政區與路／街名）</label>
+        <textarea id="news-paste-input" class="news-textarea" rows="3" placeholder="例如：快訊／北市大安區忠孝東路四段巷弄清晨驚傳住宅火警，濃煙密布警消破門搶救..."></textarea>
+        <div class="sample-chips" id="news-sample-chips">
+          <button class="sim-preset-btn" data-sample="快訊／北市大安區忠孝東路四段巷弄清晨驚傳公寓火警，警消拉水線灌救">範例 1：大安區忠孝東路</button>
+          <button class="sim-preset-btn" data-sample="新北中和區景平路某社區大樓傳出墜樓意外，警方封鎖現場調查">範例 2：中和區景平路</button>
+          <button class="sim-preset-btn" data-sample="高雄左營區博愛二路民宅深夜竄出濃煙火警，住戶緊急疏散">範例 3：左營區博愛二路</button>
+        </div>
+      </div>
+
+      <div class="parsed-preview" id="parsed-preview-box">
+        <div class="parsed-row"><span class="parsed-k">解析縣市／行政區</span><strong id="pv-region">尚未輸入</strong></div>
+        <div class="parsed-row"><span class="parsed-k">解析路／街路段</span><strong id="pv-street" class="pv-highlight">等待解析…</strong></div>
+        <div class="parsed-row"><span class="parsed-k">案件分類／警戒半徑</span><strong id="pv-cat">新聞路段警戒 · 380m</strong></div>
+      </div>
+
+      <div class="setting-block">
+        <label class="setting-label" for="news-url-input">原新聞網址（選填）</label>
+        <input type="url" id="news-url-input" class="text-input" placeholder="https://news.ltn.com.tw/..." />
+      </div>
+
+      <div class="detail-actions">
+        <button class="btn-sim" id="btn-add-street-alert">
+          <i data-lucide="map-pin-plus"></i><span>加入路段警戒</span>
+        </button>
+        <button class="btn-power" id="btn-add-and-walk">
+          <i data-lucide="footprints"></i><span>加入並立即模擬步行</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Case Detail Sheet -->
+  <div class="sheet-backdrop" id="detail-backdrop" hidden></div>
+  <aside class="settings-sheet detail-sheet" id="detail-sheet" hidden role="dialog" aria-labelledby="detail-title">
+    <div class="sheet-head">
+      <div class="detail-badges" id="detail-badges"></div>
+      <button class="icon-btn" id="btn-close-detail" aria-label="關閉"><i data-lucide="x"></i></button>
+    </div>
+    <div class="sheet-content">
+      <h3 id="detail-title" class="detail-heading"></h3>
+      <div class="detail-meta mono" id="detail-meta"></div>
+      <p id="detail-summary" class="detail-summary"></p>
+      <div class="detail-lock-box" id="detail-address-lock-box" hidden>
+        <div>
+          <strong>🔒 精確地址與法院判決書已鎖定</strong>
+          <span>目前【初級閱覽】僅提供縣市與行政區摘要；詳細地址與判決書限【中高級訂閱制】解鎖。</span>
+        </div>
+        <button class="chip-btn chip-btn-amber" id="btn-detail-unlock-tier">查看訂閱方案</button>
+      </div>
+      <div class="detail-actions">
+        <button class="btn-sim" id="btn-detail-track">
+          <i data-lucide="crosshair"></i><span>鎖定並模擬步行至此</span>
+        </button>
+        <a class="btn-nav-emerald" id="btn-detail-nav" target="_blank" rel="noopener noreferrer" hidden>
+          <i data-lucide="navigation"></i><span>Google 步行導航</span>
+        </a>
+        <a class="btn-power" id="btn-detail-news" target="_blank" rel="noopener noreferrer">
+          <i data-lucide="external-link"></i><span>閱讀原始報導</span>
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 4-Tier Subscription & Access Control Modal -->
+  <div class="tier-modal-backdrop" id="tier-modal" hidden>
+    <div class="tier-modal-dialog" role="dialog" aria-labelledby="tier-modal-title">
+      <div class="sheet-head tier-modal-head">
+        <div>
+          <h3 id="tier-modal-title">🛡️ 資料庫分級閱覽與訂閱機制說明</h3>
+          <div class="setting-hint">免費使用僅開放「新聞區＋街解析與 OpenStreetMap 定位」；目前僅對訂閱者開放「初級閱覽」，中高級與高級機構層級全面鎖定</div>
+        </div>
+        <button class="icon-btn" id="btn-close-tier-modal" aria-label="關閉"><i data-lucide="x"></i></button>
+      </div>
+
+      <div class="tier-modal-body">
+        <div class="tier-current-bar">
+          <div>
+            <div class="setting-hint">目前啟用權限</div>
+            <div class="tier-current-name" id="tier-modal-current-name">免費使用（新聞解析＋OSM 定位）</div>
+          </div>
+          <div class="tier-switch-group">
+            <button class="chip-btn" id="btn-modal-set-free">切換免費使用</button>
+            <button class="chip-btn chip-btn-red" id="btn-modal-set-basic">🔓 以初級閱覽訂閱者進入</button>
+          </div>
+        </div>
+
+        <div class="tier-grid" id="tier-cards-grid">
+          <article class="tier-card" data-tier-card="free">
+            <div class="tier-card-head">
+              <span class="tier-badge badge-open">開放中</span>
+              <span class="mono setting-hint">LEVEL 0</span>
+            </div>
+            <h4>免費使用</h4>
+            <div class="tier-audience">所有訪客免登入直接體驗</div>
+            <ul class="tier-feature-list">
+              <li>✅ 貼上新聞標題／內文，自動解析「縣市＋行政區＋路／街」</li>
+              <li>✅ OpenStreetMap（OSM）即時座標定位與步行《給愛麗絲》加速測試</li>
+              <li>✅ 免費整合「臺北市行人專用清潔箱雷達」（751 處官方點位＋《兩隻老虎》提示音）</li>
+              <li>🔒 不開放內建 50 年歷史事故庫、不動產履歷庫與判決書</li>
+            </ul>
+          </article>
+
+          <article class="tier-card" data-tier-card="basic">
+            <div class="tier-card-head">
+              <span class="tier-badge badge-basic">目前唯一開放訂閱層級</span>
+              <span class="mono setting-hint">LEVEL 1</span>
+            </div>
+            <h4>初級閱覽（訂閱者開放）</h4>
+            <div class="tier-audience">一般訂閱者、租屋與看房周邊安全評估</div>
+            <ul class="tier-feature-list">
+              <li>✅ 包含免費使用全部功能（新聞解析＋OSM 定位）</li>
+              <li>✅ 開放台灣 50 年核心事故近距步行雷達偵測</li>
+              <li>✅ 案件清單與詳情<strong>僅顯示至縣市＋行政區</strong>（自動遮罩詳細路段地址）</li>
+              <li>🔒 鎖定：精確地址、法院判決書、759 筆不動產履歷與海外旅宿</li>
+            </ul>
+          </article>
+
+          <article class="tier-card tier-locked" data-tier-card="pro">
+            <div class="tier-card-head">
+              <span class="tier-badge badge-pro">🔒 已鎖定・訂閱制</span>
+              <span class="mono setting-hint">LEVEL 2</span>
+            </div>
+            <h4>中高級訂閱制</h4>
+            <div class="tier-audience">購屋剛需族、資深投資人、法拍與案件研究員</div>
+            <ul class="tier-feature-list">
+              <li>🔓 完整解鎖<strong>精確路段與地址線索</strong>（含 574 筆藍字查核狀態）</li>
+              <li>🔓 完整解鎖<strong>司法院法院判決書字號與直達查詢連結</strong></li>
+              <li>🔓 開放 759 筆《全國不動產履歷資料庫》明細與 57 筆法拍標記</li>
+              <li>🔓 解鎖即時新聞 RSS 同步與亞洲五區旅宿檔案</li>
+            </ul>
+          </article>
+
+          <article class="tier-card tier-locked" data-tier-card="enterprise">
+            <div class="tier-card-head">
+              <span class="tier-badge badge-ent">🔒 已鎖定・機構專案</span>
+              <span class="mono setting-hint">LEVEL 3</span>
+            </div>
+            <h4>高級訂閱制（機構專用）</h4>
+            <div class="tier-audience">專為「不動產業者」及「金融鑑價機構」開放訂閱</div>
+            <ul class="tier-feature-list">
+              <li>🔓 包含中高級訂閱制全部地址、判決書與不動產履歷權限</li>
+              <li>🔓 開放不動產履歷 FastAPI（<code>/api/v1/incidents</code>）即時 API 串接</li>
+              <li>🔓 開放 CSV／JSON 批次匯出與每週一自動化排程同步</li>
+              <li>🔓 解鎖 114 份佐證附件索引、24 組同址併案關聯與多席次企業授權</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="realty-stats-strip">
+          <div class="realty-stats-title">🏛️ 全國不動產履歷事件資料庫（2024–2025 清洗入庫統計・明細鎖定保護）</div>
+          <div class="realty-kpi-row" id="tier-realty-kpis">
+            <div class="rkpi"><strong class="mono">759</strong><span>事件總筆數</span></div>
+            <div class="rkpi"><strong class="mono">21 / 209</strong><span>縣市 / 行政區</span></div>
+            <div class="rkpi"><strong class="mono">574</strong><span>藍字查核地址</span></div>
+            <div class="rkpi"><strong class="mono">57</strong><span>法拍屋標記</span></div>
+            <div class="rkpi"><strong class="mono">114 / 24</strong><span>附件 / 同址關聯</span></div>
+          </div>
+          <div class="setting-hint" id="tier-realty-note">為保障分級安全，不動產履歷明細不於公開靜態端下發，僅於中高級／高級訂閱核准後供應。</div>
+        </div>
+
+        <div class="sub-steps-box">
+          <div class="sub-steps-title">📌 訂閱機制與權限開通流程</div>
+          <ol class="sub-steps-list">
+            <li><strong>初級閱覽（目前已開放）</strong>：訂閱者點擊「以初級閱覽訂閱者進入」即可瀏覽縣市＋行政區摘要；詳細地址與法院判決書一律鎖定。</li>
+            <li><strong>中高級訂閱制（地址＋法院判決書）</strong>：前往 Firstory 官方訂閱頁面完成支持後，私訊 Facebook 粉絲專頁提交訂閱憑證審核開通。</li>
+            <li><strong>高級訂閱制（不動產業者及金融鑑價機構）</strong>：限房仲加盟總部、地政士、銀行授信與金融鑑價機構申請；私訊粉專提供機構統編與執業資格後簽約開通 API 與批次匯出。</li>
+          </ol>
+          <div class="detail-actions">
+            <a class="btn-power" href="https://hakka1893.firstory.cc/checkout?planId=01a25600-9cde-b029-a694-3cd78982b95d" target="_blank" rel="noopener noreferrer">
+              <i data-lucide="heart"></i><span>前往 Firstory 訂閱／贊助</span>
+            </a>
+            <a class="btn-sim" href="https://www.facebook.com/unluckyhouse/" target="_blank" rel="noopener noreferrer">
+              <i data-lucide="facebook"></i><span>私訊粉專開通／機構洽談</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-box" class="toast-box" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

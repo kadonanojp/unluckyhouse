@@ -1,0 +1,10 @@
+# 分級安全保護：嚴禁上傳中高級／高級訂閱制明細檔案
+**/realty_db_*.json
+realty-incident-db/
+*.zip
+
+# 系統與暫存檔
+.DS_Store
+__pycache__/
+*.pyc
+.env

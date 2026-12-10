@@ -1,0 +1,19 @@
+{
+  "name": "步行近距定位雷達｜臺灣凶宅搜查檔案",
+  "short_name": "近距警示雷達",
+  "description": "步行到案件附近即時定位偵測，依距離遠近發出由緩至急的聲納警示蜂鳴音。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050b14",
+  "theme_color": "#050b14",
+  "lang": "zh-Hant-TW",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

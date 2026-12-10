@@ -1,0 +1,100 @@
+{
+  "updatedAt": "2026-12-09T05:11:01Z",
+  "databaseName": "全國土地、建築物不動產履歷事件資料庫",
+  "dateRange": "2024-01-02 ~ 2025-01-21",
+  "totals": {
+    "incidents": 759,
+    "counties": 21,
+    "districts": 209,
+    "addressVerified": 574,
+    "foreclosure": 57,
+    "attachments": 114,
+    "relations": 24
+  },
+  "topCounties": [
+    {
+      "name": "新北市",
+      "count": 155
+    },
+    {
+      "name": "台中市",
+      "count": 140
+    },
+    {
+      "name": "高雄市",
+      "count": 116
+    },
+    {
+      "name": "台北市",
+      "count": 85
+    },
+    {
+      "name": "台南市",
+      "count": 38
+    },
+    {
+      "name": "桃園市",
+      "count": 31
+    },
+    {
+      "name": "基隆市",
+      "count": 28
+    },
+    {
+      "name": "屏東縣",
+      "count": 27
+    }
+  ],
+  "topBuildingTypes": [
+    {
+      "name": "電梯住宅",
+      "count": 179
+    },
+    {
+      "name": "透天住家",
+      "count": 134
+    },
+    {
+      "name": "公寓住家",
+      "count": 77
+    },
+    {
+      "name": "空地、管制",
+      "count": 55
+    },
+    {
+      "name": "政府機關",
+      "count": 45
+    },
+    {
+      "name": "不明",
+      "count": 37
+    }
+  ],
+  "topIncidentTypes": [
+    {
+      "name": "跳樓自殺",
+      "count": 136
+    },
+    {
+      "name": "住宅火警",
+      "count": 84
+    },
+    {
+      "name": "工安意外",
+      "count": 60
+    },
+    {
+      "name": "住宅陳屍",
+      "count": 54
+    },
+    {
+      "name": "猝死事件",
+      "count": 52
+    },
+    {
+      "name": "意外死亡",
+      "count": 50
+    }
+  ]
+}
